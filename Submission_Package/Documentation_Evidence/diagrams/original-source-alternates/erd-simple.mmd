@@ -1,0 +1,91 @@
+%% Simple ERD - Event Registration System
+%% Source of truth: erd-clean.mmd (migrations were not available when this was made).
+%% Omitted on purpose: Laravel framework tables (sessions, cache, cache_locks, jobs, job_batches,
+%% failed_jobs, password_reset_tokens) and created_at/updated_at columns.
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#E8F1FD","primaryTextColor":"#0B1F44","primaryBorderColor":"#2563EB","lineColor":"#1D4ED8","secondaryColor":"#F4F8FE","tertiaryColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+erDiagram
+    users {
+        BIGINT id PK
+        VARCHAR name
+        VARCHAR email UK
+        VARCHAR role
+    }
+    events {
+        BIGINT id PK
+        BIGINT organizer_id FK
+        VARCHAR title
+        DATETIME starts_at
+        VARCHAR status
+    }
+    ticket_types {
+        BIGINT id PK
+        BIGINT event_id FK
+        VARCHAR name
+        DECIMAL price
+        INT capacity
+        INT sold
+    }
+    add_ons {
+        BIGINT id PK
+        BIGINT event_id FK
+        VARCHAR name
+        DECIMAL price
+    }
+    discount_codes {
+        BIGINT id PK
+        BIGINT event_id FK "nullable"
+        VARCHAR code UK
+        VARCHAR type
+        DECIMAL amount
+    }
+    registrations {
+        BIGINT id PK
+        BIGINT user_id FK
+        BIGINT event_id FK
+        BIGINT discount_code_id FK "nullable"
+        VARCHAR reference UK
+        DECIMAL total
+        VARCHAR status
+    }
+    registration_items {
+        BIGINT id PK
+        BIGINT registration_id FK
+        BIGINT ticket_type_id FK "nullable"
+        INT quantity
+        DECIMAL line_total
+    }
+    registration_add_ons {
+        BIGINT id PK
+        BIGINT registration_id FK
+        BIGINT add_on_id FK "nullable"
+        INT quantity
+        DECIMAL line_total
+    }
+    issued_tickets {
+        BIGINT id PK
+        BIGINT registration_id FK
+        BIGINT registration_item_id FK
+        VARCHAR reference UK
+        VARCHAR status
+    }
+    discount_redemptions {
+        BIGINT id PK
+        BIGINT discount_code_id FK
+        BIGINT registration_id FK
+    }
+
+    users ||--o{ events : organizes
+    users ||--o{ registrations : makes
+    events ||--o{ ticket_types : offers
+    events ||--o{ add_ons : offers
+    events ||--o{ registrations : receives
+    events |o--o{ discount_codes : scopes
+    discount_codes |o--o{ registrations : applied_to
+    registrations ||--o{ registration_items : contains
+    ticket_types |o--o{ registration_items : selected_as
+    registrations ||--o{ registration_add_ons : includes
+    add_ons |o--o{ registration_add_ons : selected_as
+    registrations ||--o{ issued_tickets : issues
+    registration_items ||--o{ issued_tickets : creates
+    discount_codes ||--o{ discount_redemptions : has
+    registrations ||--o{ discount_redemptions : records

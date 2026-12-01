@@ -1,0 +1,81 @@
+%% Simple UML Class Diagram - Event Registration System
+%% Source of truth: class-diagram-clean.mmd (the Laravel source code was not available when this was made).
+%% Only the most important attributes and the methods shown in the original are listed.
+%% Visibility: "+" = public method. Eloquent columns are shown without a symbol, as in the original.
+%% Plain line = association; dashed arrow = dependency (uses / creates).
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#E8F1FD","primaryTextColor":"#0B1F44","primaryBorderColor":"#2563EB","lineColor":"#1D4ED8","secondaryColor":"#E8F1FD","tertiaryColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"},"themeCSS":".nodeLabel, .label { color:#0B1F44 !important; } .edgeLabel { background-color:#FFFFFF !important; }"}}%%
+classDiagram
+    direction TB
+
+    class RegistrationController {
+        +events() View
+        +store() RedirectResponse
+    }
+    class RegistrationService {
+        +quote(...) array
+        +register(...) Registration
+    }
+
+    class User {
+        name
+        email
+        role
+        +isAdmin() bool
+    }
+    class Event {
+        title
+        starts_at
+        status
+        +isAcceptingRegistrations() bool
+    }
+    class TicketType {
+        name
+        price
+        capacity
+        sold
+    }
+    class AddOn {
+        name
+        price
+    }
+    class DiscountCode {
+        code
+        type
+        amount
+    }
+
+    class Registration {
+        reference
+        status
+        total
+    }
+    class RegistrationItem {
+        ticket_name
+        quantity
+        line_total
+    }
+    class RegistrationAddOn {
+        add_on_name
+        quantity
+        line_total
+    }
+    class IssuedTicket {
+        reference
+        status
+        checked_in_at
+    }
+
+    RegistrationController ..> RegistrationService : uses
+    RegistrationService ..> Registration : creates
+
+    User "1" -- "0..*" Event : organizes
+    User "1" -- "0..*" Registration : makes
+    Event "1" -- "0..*" TicketType : offers
+    Event "1" -- "0..*" AddOn : offers
+    Event "1" -- "0..*" Registration : receives
+    Registration "0..*" -- "0..1" DiscountCode : uses
+
+    Registration "1" -- "0..*" RegistrationItem : contains
+    Registration "1" -- "0..*" RegistrationAddOn : includes
+    Registration "1" -- "0..*" IssuedTicket : issues
+    RegistrationItem "1" -- "0..*" IssuedTicket : creates

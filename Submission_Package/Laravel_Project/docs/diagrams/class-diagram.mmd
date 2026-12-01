@@ -1,0 +1,78 @@
+%% Simplified view of the main implemented event-registration flow.
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#17324d","primaryBorderColor":"#2f6f9f","lineColor":"#456b88","secondaryColor":"#eaf3fb","tertiaryColor":"#f4f8fc"}}}%%
+classDiagram
+direction TB
+
+class User {
+  name: string
+  email: string
+  role: string
+  +isAdmin() bool
+}
+class Event {
+  title: string
+  starts_at: datetime
+  status: string
+  +isAcceptingRegistrations() bool
+}
+class TicketType {
+  name: string
+  price: decimal
+  capacity: int
+  sold: int
+}
+class AddOn {
+  name: string
+  price: decimal
+}
+class Registration {
+  reference: string
+  status: string
+  total: decimal
+}
+class RegistrationItem {
+  ticket_name: string
+  quantity: int
+  line_total: decimal
+}
+class RegistrationAddOn {
+  add_on_name: string
+  quantity: int
+  line_total: decimal
+}
+class IssuedTicket {
+  reference: string
+  status: string
+  checked_in_at: datetime?
+}
+class DiscountCode {
+  code: string
+  type: string
+  amount: decimal
+}
+class RegistrationService {
+  +quote(...) array
+  +register(...) Registration
+}
+class RegistrationController {
+  +events() View
+  +store() RedirectResponse
+}
+class AdminOperationsController {
+  +ticketing() View
+  +checkIn(IssuedTicket) RedirectResponse
+}
+
+User "1" --> "0..*" Event : organizes
+User "1" --> "0..*" Registration : attendee
+Event "1" --> "0..*" TicketType : offers
+Event "1" --> "0..*" AddOn : offers
+Event "1" --> "0..*" Registration : receives
+Registration "1" --> "0..*" RegistrationItem : contains
+Registration "1" --> "0..*" RegistrationAddOn : contains
+RegistrationItem "1" --> "0..*" IssuedTicket : issues
+Registration "1" --> "0..*" IssuedTicket : groups
+Registration "0..*" --> "0..1" DiscountCode : uses
+RegistrationController ..> RegistrationService : submits registration
+RegistrationService ..> Registration : creates
+AdminOperationsController ..> IssuedTicket : checks in

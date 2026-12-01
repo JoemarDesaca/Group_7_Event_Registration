@@ -1,0 +1,196 @@
+%% Migration-derived ERD. Types reflect Laravel Blueprint definitions.
+%% FK denotes a database-enforced foreign key; sessions.user_id is indexed but not constrained.
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#17324d","primaryBorderColor":"#2f6f9f","lineColor":"#456b88","secondaryColor":"#eaf3fb","tertiaryColor":"#f4f8fc"}}}%%
+erDiagram
+    users {
+        BIGINT id PK
+        VARCHAR name
+        VARCHAR email UK
+        TIMESTAMP email_verified_at "nullable"
+        VARCHAR password
+        VARCHAR remember_token "nullable"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+        VARCHAR role "default attendee, index role"
+    }
+    events {
+        BIGINT id PK
+        BIGINT organizer_id FK "users.id, cascade delete"
+        VARCHAR title
+        TEXT description
+        VARCHAR cover_image "nullable"
+        VARCHAR venue
+        DATETIME starts_at "part of index status + starts_at"
+        DATETIME ends_at "nullable"
+        DATETIME registration_opens_at "nullable"
+        DATETIME registration_closes_at "nullable"
+        VARCHAR currency "length 3, default PHP"
+        VARCHAR status "default draft, indexed and part of index status + starts_at"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    ticket_types {
+        BIGINT id PK
+        BIGINT event_id FK "events.id, cascade delete; part of index event_id + is_active"
+        VARCHAR name
+        TEXT description "nullable"
+        DECIMAL price "10,2 default 0"
+        INT capacity "unsigned"
+        INT sold "unsigned default 0"
+        INT minimum_per_order "unsigned default 1"
+        INT maximum_per_order "unsigned default 10"
+        BOOLEAN is_active "default true; part of index event_id + is_active"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    add_ons {
+        BIGINT id PK
+        BIGINT event_id FK "events.id, cascade delete; part of index event_id + is_active"
+        VARCHAR name
+        TEXT description "nullable"
+        DECIMAL price "10,2 default 0"
+        INT capacity "unsigned nullable"
+        INT sold "unsigned default 0"
+        BOOLEAN is_active "default true; part of index event_id + is_active"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    discount_codes {
+        BIGINT id PK
+        BIGINT event_id FK "events.id nullable, cascade delete"
+        VARCHAR code UK
+        VARCHAR type
+        DECIMAL amount "10,2"
+        DECIMAL minimum_order "10,2 default 0"
+        INT maximum_redemptions "unsigned nullable"
+        INT redemption_count "unsigned default 0"
+        DATETIME starts_at "nullable"
+        DATETIME expires_at "nullable"
+        BOOLEAN is_active "default true"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    registrations {
+        BIGINT id PK
+        BIGINT user_id FK "users.id, cascade delete; part of index user_id + event_id"
+        BIGINT event_id FK "events.id, restrict delete; part of index user_id + event_id"
+        BIGINT discount_code_id FK "discount_codes.id nullable, null on delete"
+        VARCHAR reference UK
+        VARCHAR attendee_name
+        VARCHAR attendee_email
+        DECIMAL ticket_subtotal "10,2"
+        DECIMAL add_on_subtotal "10,2 default 0"
+        DECIMAL discount_amount "10,2 default 0"
+        DECIMAL total "10,2"
+        VARCHAR status "default confirmed"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    registration_items {
+        BIGINT id PK
+        BIGINT registration_id FK "registrations.id, cascade delete"
+        BIGINT ticket_type_id FK "ticket_types.id nullable, null on delete"
+        VARCHAR ticket_name
+        INT quantity "unsigned"
+        DECIMAL unit_price "10,2"
+        DECIMAL line_total "10,2"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    registration_add_ons {
+        BIGINT id PK
+        BIGINT registration_id FK "registrations.id, cascade delete"
+        BIGINT add_on_id FK "add_ons.id nullable, null on delete"
+        VARCHAR add_on_name
+        INT quantity "unsigned"
+        DECIMAL unit_price "10,2"
+        DECIMAL line_total "10,2"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    issued_tickets {
+        BIGINT id PK
+        BIGINT registration_id FK "registrations.id, cascade delete"
+        BIGINT registration_item_id FK "registration_items.id, cascade delete"
+        VARCHAR reference UK
+        VARCHAR status "default valid"
+        TIMESTAMP checked_in_at "nullable"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    discount_redemptions {
+        BIGINT id PK
+        BIGINT discount_code_id FK "discount_codes.id, cascade delete, part of composite UK"
+        BIGINT registration_id FK "registrations.id, cascade delete, part of composite UK"
+        TIMESTAMP created_at "nullable"
+        TIMESTAMP updated_at "nullable"
+    }
+    password_reset_tokens {
+        VARCHAR email PK
+        VARCHAR token
+        TIMESTAMP created_at "nullable"
+    }
+    sessions {
+        VARCHAR id PK
+        BIGINT user_id "nullable, indexed, no FK constraint"
+        VARCHAR ip_address "length 45 nullable"
+        TEXT user_agent "nullable"
+        LONGTEXT payload
+        INT last_activity "indexed"
+    }
+    cache {
+        VARCHAR key PK
+        MEDIUMTEXT value
+        BIGINT expiration "indexed"
+    }
+    cache_locks {
+        VARCHAR key PK
+        VARCHAR owner
+        BIGINT expiration "indexed"
+    }
+    jobs {
+        BIGINT id PK
+        VARCHAR queue "indexed"
+        LONGTEXT payload
+        SMALLINT attempts "unsigned"
+        INT reserved_at "unsigned nullable"
+        INT available_at "unsigned"
+        INT created_at "unsigned"
+    }
+    job_batches {
+        VARCHAR id PK
+        VARCHAR name
+        INT total_jobs
+        INT pending_jobs
+        INT failed_jobs
+        LONGTEXT failed_job_ids
+        MEDIUMTEXT options "nullable"
+        INT cancelled_at "nullable"
+        INT created_at
+        INT finished_at "nullable"
+    }
+    failed_jobs {
+        BIGINT id PK
+        VARCHAR uuid UK
+        VARCHAR connection
+        VARCHAR queue
+        LONGTEXT payload
+        LONGTEXT exception
+        TIMESTAMP failed_at "default current timestamp; part of index connection + queue + failed_at"
+    }
+
+    users ||--o{ events : organizes
+    users ||--o{ registrations : owns
+    events ||--o{ ticket_types : offers
+    events ||--o{ add_ons : offers
+    events ||--o{ registrations : receives
+    events o|--o{ discount_codes : scopes
+    discount_codes o|--o{ registrations : applied_to
+    registrations ||--o{ registration_items : contains
+    ticket_types o|--o{ registration_items : priced_as
+    registrations ||--o{ registration_add_ons : contains
+    add_ons o|--o{ registration_add_ons : priced_as
+    registrations ||--o{ issued_tickets : issues
+    registration_items ||--o{ issued_tickets : source_item
+    discount_codes ||--o{ discount_redemptions : has
+    registrations ||--o{ discount_redemptions : records
